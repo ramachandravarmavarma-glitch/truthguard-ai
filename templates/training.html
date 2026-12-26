@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% block title %}Model Training – TruthGuard AI{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:2rem;">
+  <h1 style="font-size:2rem;margin-bottom:0.5rem;">Neural Network Training Studio</h1>
+  <p style="color:var(--text-muted);font-size:1rem;">
+    Configure neural hyperparameters and train the Multilayer Perceptron (MLP) classifier on dataset features.
+  </p>
+</div>
+
+<div style="display:grid;grid-template-columns:1.2fr 1.3fr;gap:2rem;">
+  <!-- Left: Configuration Form -->
+  <div class="glass-card">
+    <h2 style="font-size:1.25rem;margin-bottom:1.25rem;">Hyperparameter Configuration</h2>
+    
+    <form id="train-form">
+      <div class="form-group">
+        <label class="form-label" for="hidden-layers">Hidden Layer Neurons (comma separated)</label>
+        <input id="hidden-layers" class="form-control" type="text" value="100" placeholder="e.g. 100 or 100,50">
+        <small style="color:var(--text-dim);font-size:0.8rem;">e.g., "100" for single hidden layer, "100, 50" for two layers.</small>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+        <div class="form-group">
+          <label class="form-label" for="activation">Activation Function</label>
+          <select id="activation" class="form-control">
+            <option value="relu" selected>ReLU (Rectified Linear)</option>
+            <option value="tanh">Tanh (Hyperbolic Tangent)</option>
+            <option value="logistic">Logistic (Sigmoid)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="solver">Optimization Solver</label>
+          <select id="solver" class="form-control">
+            <option value="adam" selected>Adam (Adaptive Moments)</option>
+            <option value="sgd">SGD (Stochastic Gradient)</option>
+            <option value="lbfgs">L-BFGS (Quasi-Newton)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+        <div class="form-group">
+          <label class="form-label" for="lr">Initial Learning Rate (α)</label>
+          <input id="lr" class="form-control" type="number" step="0.0001" value="0.001">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="max-iter">Maximum Epochs / Iterations</label>
+          <input id="max-iter" class="form-control" type="number" value="200">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="alpha">L2 Regularization Penalty (Alpha)</label>
+        <input id="alpha" class="form-control" type="number" step="0.00001" value="0.0001">
+      </div>
+
+      <button type="submit" id="start-train-btn" class="btn btn-primary" style="width:100%;padding:0.9rem;font-size:1rem;margin-top:0.5rem;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        Execute Neural Training Run
+      </button>
+    </form>
+  </div>
+
+  <!-- Right: Metrics & Output -->
+  <div>
+    <!-- Idle State Card -->
+    <div id="train-idle" class="glass-card" style="text-align:center;padding:4rem 1.5rem;color:var(--text-dim);">
+      <div style="font-size:3rem;margin-bottom:1rem;opacity:0.6;">⚙️</div>
+      <h3 style="color:var(--text-muted);margin-bottom:0.5rem;">Ready for Training</h3>
+      <p style="font-size:0.9rem;">Adjust hyperparameters and execute training to produce a new model checkpoint.</p>
+    </div>
+
+    <!-- Active/Done Results Card -->
+    <div id="training-result" class="glass-card" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">
+        <h2 style="font-size:1.25rem;">Training Evaluation</h2>
+        <span id="train-status-badge" class="badge badge-info">In Progress</span>
+      </div>
+
+      <!-- Live metrics grid -->
+      <div id="metrics-cards" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:0.75rem;color:var(--text-dim);font-weight:700;">TEST ACCURACY</div>
+          <div id="res-acc" style="font-size:1.8rem;font-weight:800;color:#34d399;">--</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:0.75rem;color:var(--text-dim);font-weight:700;">F1-SCORE</div>
+          <div id="res-f1" style="font-size:1.8rem;font-weight:800;color:#38bdf8;">--</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:0.75rem;color:var(--text-dim);font-weight:700;">PRECISION</div>
+          <div id="res-prec" style="font-size:1.4rem;font-weight:700;color:var(--text-main);">--</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:0.75rem;color:var(--text-dim);font-weight:700;">RECALL</div>
+          <div id="res-rec" style="font-size:1.4rem;font-weight:700;color:var(--text-main);">--</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:1rem;">
+        <h4 style="font-size:0.95rem;margin-bottom:0.5rem;color:var(--text-muted);">Confusion Matrix</h4>
+        <div id="conf-matrix" style="font-family:monospace;background:rgba(0,0,0,0.3);padding:0.75rem;border-radius:var(--radius-sm);font-size:0.85rem;color:#cbd5e1;"></div>
+      </div>
+
+      <div>
+        <h4 style="font-size:0.95rem;margin-bottom:0.5rem;color:var(--text-muted);">Raw Execution Log</h4>
+        <pre id="training-output" style="white-space:pre-wrap;font-size:0.8rem;max-height:160px;overflow-y:auto;background:rgba(0,0,0,0.4);padding:0.75rem;border-radius:var(--radius-sm);color:#94a3b8;"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('train-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const btn = document.getElementById('start-train-btn');
+    btn.disabled = true;
+    btn.innerHTML = 'Training neural network...';
+
+    const body = {
+      hidden_layers: document.getElementById('hidden-layers').value,
+      activation: document.getElementById('activation').value,
+      solver: document.getElementById('solver').value,
+      max_iter: parseInt(document.getElementById('max-iter').value),
+      learning_rate_init: parseFloat(document.getElementById('lr').value),
+      alpha: parseFloat(document.getElementById('alpha').value),
+    };
+
+    document.getElementById('train-idle').style.display = 'none';
+    const resCard = document.getElementById('training-result');
+    resCard.style.display = 'block';
+    
+    const badge = document.getElementById('train-status-badge');
+    badge.className = 'badge badge-info';
+    badge.textContent = 'Training in progress...';
+    document.getElementById('training-output').textContent = 'Submitting hyperparameters and fitting MLPClassifier on feature matrix...';
+
+    fetch('/api/train', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        Execute Neural Training Run
+      `;
+
+      if (data.error) {
+        badge.className = 'badge badge-fake';
+        badge.textContent = 'Error';
+        document.getElementById('training-output').textContent = 'Training error: ' + data.error;
+        return;
+      }
+
+      badge.className = 'badge badge-real';
+      badge.textContent = '✓ Converged & Saved';
+
+      const m = data.metrics || {};
+      document.getElementById('res-acc').textContent = `${(m.accuracy * 100).toFixed(1)}%`;
+      document.getElementById('res-f1').textContent = (m.f1_score).toFixed(2);
+      document.getElementById('res-prec').textContent = `${(m.precision * 100).toFixed(1)}%`;
+      document.getElementById('res-rec').textContent = `${(m.recall * 100).toFixed(1)}%`;
+
+      if (data.confusion_matrix) {
+        document.getElementById('conf-matrix').textContent = JSON.stringify(data.confusion_matrix);
+      }
+      document.getElementById('training-output').textContent = JSON.stringify(data, null, 2);
+    })
+    .catch(err => {
+      btn.disabled = false;
+      btn.innerHTML = 'Execute Neural Training Run';
+      badge.className = 'badge badge-fake';
+      badge.textContent = 'Failed';
+      document.getElementById('training-output').textContent = 'Network or server error: ' + err;
+    });
+  });
+</script>
+{% endblock %}

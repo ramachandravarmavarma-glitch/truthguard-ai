@@ -1,0 +1,4 @@
+{
+  "summary": "Fix User model to inherit UserMixin",
+  "updatedAt": "2026-09-08T14:17:24.626016400Z"
+}

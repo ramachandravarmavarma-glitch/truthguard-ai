@@ -1,0 +1,31 @@
+{
+  "model_name": "mlp",
+  "version": "1.0",
+  "training_date": "2026-09-09 22:24:47",
+  "dataset_path": "C:\\Users\\ramac\\OneDrive\\Desktop\\TruthGuardAI\\data\\demo\\demo_dataset.csv",
+  "dataset_stats": {
+    "total_records": 24,
+    "real_records": 12,
+    "fake_records": 12,
+    "average_word_count": 8.916666666666666
+  },
+  "hyperparameters": {
+    "hidden_layers": [
+      100
+    ],
+    "activation": "relu",
+    "solver": "adam",
+    "alpha": 0.0001,
+    "learning_rate_init": 0.001,
+    "max_iter": 200,
+    "batch_size": "auto"
+  },
+  "metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "roc_auc": 1.0,
+    "training_time_sec": 0.23611879348754883
+  }
+}

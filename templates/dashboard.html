@@ -1,0 +1,580 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard – TruthGuard AI{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-banner">
+  <div style="position:relative;z-index:2;max-width:720px;">
+    <div style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.35rem 0.85rem;border-radius:9999px;background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(6,182,212,0.15));border:1px solid rgba(99,102,241,0.35);margin-bottom:1.25rem;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981;"></span>
+      <span style="font-size:0.78rem;font-weight:700;letter-spacing:0.06em;color:#a5b4fc;text-transform:uppercase;">Supervised Learning • Active Neural Classifier</span>
+    </div>
+    <h1 class="hero-title">TruthGuard AI Verification Engine</h1>
+    <p class="hero-subtitle">
+      Automated linguistic stylometry and deep pattern verification powered by a Multilayer Perceptron (MLP) neural network to identify fabricated claims and deceptive reporting.
+    </p>
+    <div class="hero-actions">
+      <a href="{{ url_for('prediction.analyzer') }}" class="btn btn-primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        Launch Full Analyzer
+      </a>
+      <a href="{{ url_for('training.training_page') }}" class="btn btn-outline">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        Retrain Model
+      </a>
+      <a href="{{ url_for('dataset.dataset_page') }}" class="btn btn-outline">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        Corpus Studio
+      </a>
+    </div>
+  </div>
+
+  <!-- Neural Net Visual Badge -->
+  <div style="position:relative;z-index:2;display:flex;align-items:center;justify-content:center;">
+    <div style="width:170px;height:170px;border-radius:28px;background:linear-gradient(135deg,rgba(99,102,241,0.25),rgba(6,182,212,0.15));border:1px solid rgba(255,255,255,0.18);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.25rem;backdrop-filter:blur(16px);box-shadow:0 15px 35px rgba(0,0,0,0.4),0 0 30px rgba(99,102,241,0.2);">
+      <div style="font-size:2.8rem;line-height:1;margin-bottom:0.35rem;filter:drop-shadow(0 0 10px rgba(6,182,212,0.5));">🛡️</div>
+      <div style="font-weight:800;font-size:1.15rem;color:#fff;letter-spacing:-0.01em;">MLP Neural</div>
+      <div style="font-size:0.75rem;color:var(--accent);font-weight:700;margin-top:2px;">100-RELU-ADAM</div>
+    </div>
+  </div>
+</section>
+
+<!-- KPI Metrics Grid -->
+<section class="metrics-grid">
+  <!-- Metric 1: Total -->
+  <div class="glass-card metric-card">
+    <div class="metric-top">
+      <span class="metric-title">Total Verifications</span>
+      <div class="metric-icon-wrap" style="background:rgba(99,102,241,0.18);color:var(--primary);">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+      </div>
+    </div>
+    <div>
+      <div class="metric-value" id="kpi-total">0</div>
+      <div class="metric-footer">
+        <span style="color:var(--accent);font-weight:600;">● Live stream</span>
+        <span>Across all sessions</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metric 2: Real -->
+  <div class="glass-card metric-card">
+    <div class="metric-top">
+      <span class="metric-title">Verified Authentic</span>
+      <div class="metric-icon-wrap" style="background:var(--success-bg);color:var(--success);">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+    </div>
+    <div>
+      <div class="metric-value" id="kpi-real" style="color:#34d399;">0</div>
+      <div class="metric-footer">
+        <span id="kpi-real-pct" style="color:var(--success);font-weight:700;">0%</span>
+        <span>credible news ratio</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metric 3: Fake -->
+  <div class="glass-card metric-card">
+    <div class="metric-top">
+      <span class="metric-title">Disinformation Flags</span>
+      <div class="metric-icon-wrap" style="background:var(--danger-bg);color:var(--danger);">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div>
+      <div class="metric-value" id="kpi-fake" style="color:#fb7185;">0</div>
+      <div class="metric-footer">
+        <span id="kpi-fake-pct" style="color:var(--danger);font-weight:700;">0%</span>
+        <span>detected fabrication</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metric 4: Accuracy -->
+  <div class="glass-card metric-card">
+    <div class="metric-top">
+      <span class="metric-title">Model Accuracy</span>
+      <div class="metric-icon-wrap" style="background:rgba(6,182,212,0.18);color:var(--accent);">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/>
+        </svg>
+      </div>
+    </div>
+    <div>
+      <div class="metric-value" id="kpi-accuracy">100%</div>
+      <div class="metric-footer">
+        <span id="kpi-f1" class="badge badge-info">F1: 1.0</span>
+        <span>MLP Test Score</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Interactive Visual Analytics: Chart.js Grid -->
+<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:1.75rem;margin-bottom:2.25rem;">
+  <!-- Donut Chart: Credibility Distribution -->
+  <div class="glass-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <h2 style="font-size:1.2rem;">Credibility Distribution</h2>
+      <span class="badge badge-info">Ratio</span>
+    </div>
+    <div style="position:relative;height:220px;display:flex;align-items:center;justify-content:center;">
+      <canvas id="credibilityChart"></canvas>
+    </div>
+    <div style="display:flex;justify-content:space-around;border-top:1px solid var(--border-subtle);padding-top:1rem;margin-top:1rem;font-size:0.85rem;">
+      <div style="display:flex;align-items:center;gap:0.4rem;">
+        <span style="width:10px;height:10px;border-radius:50%;background:#10b981;"></span>
+        <span style="color:var(--text-muted);">Authentic</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.4rem;">
+        <span style="width:10px;height:10px;border-radius:50%;background:#f43f5e;"></span>
+        <span style="color:var(--text-muted);">Disinformation</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confidence Timeline Bar / Line Chart -->
+  <div class="glass-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <div>
+        <h2 style="font-size:1.2rem;">Neural Confidence Stream</h2>
+        <p style="color:var(--text-muted);font-size:0.82rem;">Probability strength of recent article inferences</p>
+      </div>
+      <span class="badge badge-real">Online</span>
+    </div>
+    <div style="position:relative;height:240px;">
+      <canvas id="confidenceChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Neural Architecture Flow Pipeline -->
+<section class="glass-card" style="margin-bottom:2.25rem;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+    <div>
+      <h2 style="font-size:1.25rem;margin-bottom:0.25rem;">🔬 Neural Inference Pipeline</h2>
+      <p style="color:var(--text-muted);font-size:0.85rem;">End-to-end transformation of text into classification probabilities</p>
+    </div>
+    <span class="badge badge-info">Scikit-Learn MLP</span>
+  </div>
+
+  <div class="neural-pipeline">
+    <div class="pipeline-step">
+      <div style="font-size:1.5rem;margin-bottom:0.25rem;">📄</div>
+      <div style="font-weight:700;font-size:0.9rem;color:#fff;">Raw Text</div>
+      <div style="font-size:0.75rem;color:var(--text-dim);">Headline / Body</div>
+    </div>
+    <div class="pipeline-arrow">➔</div>
+
+    <div class="pipeline-step">
+      <div style="font-size:1.5rem;margin-bottom:0.25rem;">🔤</div>
+      <div style="font-weight:700;font-size:0.9rem;color:var(--accent);">TF-IDF Tokenizer</div>
+      <div style="font-size:0.75rem;color:var(--text-dim);">N-Grams & Weights</div>
+    </div>
+    <div class="pipeline-arrow">➔</div>
+
+    <div class="pipeline-step" style="border-color:var(--border-glow);background:rgba(99,102,241,0.08);">
+      <div style="font-size:1.5rem;margin-bottom:0.25rem;">🧠</div>
+      <div style="font-weight:700;font-size:0.9rem;color:#a5b4fc;">Dense Hidden (100)</div>
+      <div style="font-size:0.75rem;color:var(--text-dim);">ReLU Activation</div>
+    </div>
+    <div class="pipeline-arrow">➔</div>
+
+    <div class="pipeline-step">
+      <div style="font-size:1.5rem;margin-bottom:0.25rem;">🎯</div>
+      <div style="font-weight:700;font-size:0.9rem;color:#34d399;">Softmax Output</div>
+      <div style="font-size:0.75rem;color:var(--text-dim);">Binary Confidence</div>
+    </div>
+  </div>
+</section>
+
+<!-- Middle Interactive Section: Quick Test -->
+<div style="display:grid;grid-template-columns:1.35fr 1fr;gap:1.75rem;margin-bottom:2.25rem;">
+  <!-- Left: Quick News Verification Box -->
+  <div class="glass-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <h2 style="font-size:1.25rem;">⚡ Instant Headline Verifier</h2>
+      <span class="badge badge-info">Zero-Latency</span>
+    </div>
+    <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1.25rem;">
+      Paste an article headline or claim below to execute immediate classification through the trained neural network.
+    </p>
+
+    <div class="form-group">
+      <textarea id="quick-input" class="form-control" rows="3" placeholder="e.g., NASA rover discovers evidence of ancient microbiological life on Mars..."></textarea>
+    </div>
+
+    <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+      <button id="quick-verify-btn" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        Verify Headline
+      </button>
+      <button id="sample-btn" class="btn btn-outline" style="font-size:0.85rem;padding:0.65rem 1rem;">
+        Load Sample Preset
+      </button>
+    </div>
+
+    <!-- Quick Result Area -->
+    <div id="quick-result" style="display:none;margin-top:1.5rem;padding:1.35rem;border-radius:var(--radius-sm);background:rgba(10,15,29,0.85);border:1px solid var(--border-glow);box-shadow:0 10px 25px rgba(0,0,0,0.4);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem;">
+        <span style="font-size:0.85rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Neural Verdict</span>
+        <span id="quick-badge" class="badge"></span>
+      </div>
+      
+      <div style="margin-bottom:0.75rem;">
+        <div style="display:flex;justify-content:space-between;font-size:0.9rem;margin-bottom:0.35rem;">
+          <span style="color:var(--text-muted);">Confidence Score</span>
+          <strong id="quick-conf-val" style="font-size:1.1rem;color:#fff;">0%</strong>
+        </div>
+        <div style="width:100%;height:10px;background:rgba(255,255,255,0.08);border-radius:5px;overflow:hidden;">
+          <div id="quick-conf-bar" style="height:100%;width:0%;transition:width 0.6s ease;border-radius:5px;"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:var(--text-dim);margin-top:0.85rem;border-top:1px solid var(--border-subtle);padding-top:0.75rem;">
+        <span id="quick-prob-real">Real Probability: 0%</span>
+        <span id="quick-prob-fake">Fake Probability: 0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Model Hyperparameter Card -->
+  <div class="glass-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <h2 style="font-size:1.25rem;">⚙️ Engine Hyperparameters</h2>
+      <span class="badge badge-real">Optimized</span>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:0.9rem;">
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:0.9rem;">
+        <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-dim);margin-bottom:0.25rem;">Network Topology</div>
+        <div style="font-size:1.05rem;font-weight:700;color:#fff;">Multilayer Perceptron (MLP)</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.2rem;">Single hidden layer of 100 dense neurons with non-linear ReLU</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:0.9rem;">
+        <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-dim);margin-bottom:0.25rem;">Vectorization & Vocabulary</div>
+        <div style="font-size:1.05rem;font-weight:700;color:var(--accent);">TF-IDF Statistical Weighting</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.2rem;">Sublinear term-frequency scaling with English stopword filtering</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:0.9rem;">
+        <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-dim);margin-bottom:0.25rem;">Optimization Solver & Loss</div>
+        <div style="display:flex;justify-content:space-between;margin-top:0.35rem;">
+          <div><strong style="color:#fff;">Solver:</strong> <span style="color:var(--accent);">Adam</span></div>
+          <div><strong style="color:#fff;">Alpha:</strong> <span style="color:var(--text-muted);">0.0001</span></div>
+          <div><strong style="color:#fff;">Max Epochs:</strong> <span style="color:var(--text-muted);">200</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Verifications Table -->
+<section class="glass-card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+    <div>
+      <h2 style="font-size:1.25rem;margin-bottom:0.25rem;">Live Verification Stream</h2>
+      <p style="color:var(--text-muted);font-size:0.85rem;">Recent article inferences logged to TruthGuard's audit database.</p>
+    </div>
+    <a href="{{ url_for('history.history_page') }}" class="btn btn-outline" style="font-size:0.85rem;padding:0.45rem 1rem;">
+      Full Audit History →
+    </a>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Article / Headline Snippet</th>
+          <th>Verdict</th>
+          <th>Confidence</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="recent-table-body">
+        <tr>
+          <td colspan="5" style="text-align:center;color:var(--text-dim);padding:2.5rem;">
+            Loading verification history...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Sample presets
+  const sampleHeadlines = [
+    "NASA confirms discovery of liquid water reservoirs beneath Martian ice cap.",
+    "SHOCKING: Drinking boiled lemon juice completely cures any viral infection overnight!",
+    "Federal Reserve announces interest rate stabilization following inflation data.",
+    "Secret government bunker discovered under major metropolitan airport reveals alien technology."
+  ];
+  let sampleIndex = 0;
+
+  document.getElementById('sample-btn').addEventListener('click', () => {
+    document.getElementById('quick-input').value = sampleHeadlines[sampleIndex % sampleHeadlines.length];
+    sampleIndex++;
+  });
+
+  // Chart instances
+  let credChartInstance = null;
+  let confChartInstance = null;
+
+  function initCharts(realCount, fakeCount, recentItems) {
+    // Donut Chart
+    const ctxCred = document.getElementById('credibilityChart').getContext('2d');
+    if (credChartInstance) credChartInstance.destroy();
+
+    const total = realCount + fakeCount;
+    const hasData = total > 0;
+
+    credChartInstance = new Chart(ctxCred, {
+      type: 'doughnut',
+      data: {
+        labels: ['Authentic', 'Disinformation'],
+        datasets: [{
+          data: hasData ? [realCount, fakeCount] : [1, 0],
+          backgroundColor: hasData 
+            ? ['rgba(16, 185, 129, 0.85)', 'rgba(244, 63, 94, 0.85)']
+            : ['rgba(255, 255, 255, 0.1)', 'rgba(255, 255, 255, 0.05)'],
+          borderColor: ['#10b981', '#f43f5e'],
+          borderWidth: 2,
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '72%',
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+
+    // Timeline Bar Chart
+    const ctxConf = document.getElementById('confidenceChart').getContext('2d');
+    if (confChartInstance) confChartInstance.destroy();
+
+    const labels = (recentItems && recentItems.length > 0) 
+      ? recentItems.slice(0, 6).map((p, idx) => `#${p.id}`).reverse()
+      : ['Scan 1', 'Scan 2', 'Scan 3'];
+    
+    const confData = (recentItems && recentItems.length > 0)
+      ? recentItems.slice(0, 6).map(p => p.confidence).reverse()
+      : [92, 88, 95];
+
+    const bgColors = (recentItems && recentItems.length > 0)
+      ? recentItems.slice(0, 6).map(p => p.prediction === 'real' ? 'rgba(16, 185, 129, 0.7)' : 'rgba(244, 63, 94, 0.7)').reverse()
+      : ['rgba(99, 102, 241, 0.7)', 'rgba(6, 182, 212, 0.7)', 'rgba(16, 185, 129, 0.7)'];
+
+    confChartInstance = new Chart(ctxConf, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Confidence %',
+          data: confData,
+          backgroundColor: bgColors,
+          borderRadius: 6,
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            min: 50,
+            max: 100,
+            grid: { color: 'rgba(255, 255, 255, 0.06)' },
+            ticks: { color: '#64748b' }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: '#64748b' }
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+  }
+
+  // Animated Count Up
+  function animateValue(id, start, end, duration, suffix = '') {
+    const obj = document.getElementById(id);
+    if (!obj) return;
+    let startTimestamp = null;
+    const step = (timestamp) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      const val = Math.floor(progress * (end - start) + start);
+      obj.textContent = val + suffix;
+      if (progress < 1) {
+        window.requestAnimationFrame(step);
+      } else {
+        obj.textContent = end + suffix;
+      }
+    };
+    window.requestAnimationFrame(step);
+  }
+
+  // Load Dashboard Stats
+  function loadDashboardData() {
+    fetch('/api/dashboard/stats')
+      .then(r => r.json())
+      .then(data => {
+        const total = data.total_predictions || 0;
+        const real = data.real_predictions || 0;
+        const fake = data.fake_predictions || 0;
+        
+        animateValue('kpi-total', 0, total, 800);
+        animateValue('kpi-real', 0, real, 800);
+        animateValue('kpi-fake', 0, fake, 800);
+
+        const realPct = total > 0 ? Math.round((real / total) * 100) : 0;
+        const fakePct = total > 0 ? Math.round((fake / total) * 100) : 0;
+        document.getElementById('kpi-real-pct').textContent = `${realPct}%`;
+        document.getElementById('kpi-fake-pct').textContent = `${fakePct}%`;
+
+        if (data.training_metrics && data.training_metrics.accuracy !== null) {
+          document.getElementById('kpi-accuracy').textContent = `${data.training_metrics.accuracy}%`;
+          const f1 = data.training_metrics.f1_score !== null ? (data.training_metrics.f1_score / 100).toFixed(2) : '1.0';
+          document.getElementById('kpi-f1').textContent = `F1: ${f1}`;
+        }
+
+        // Render Charts
+        initCharts(real, fake, data.recent_predictions);
+
+        // Render Recent Table
+        const tbody = document.getElementById('recent-table-body');
+        if (!data.recent_predictions || data.recent_predictions.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align:center;color:var(--text-dim);padding:2.5rem;">
+                No verifications recorded yet. Test a headline with the Instant Verifier above!
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = data.recent_predictions.map(p => {
+          const isReal = p.prediction === 'real';
+          const badgeClass = isReal ? 'badge-real' : 'badge-fake';
+          const badgeText = isReal ? '✓ Authentic' : '⚠ Disinformation';
+          const barColor = isReal ? '#10b981' : '#f43f5e';
+
+          return `
+            <tr>
+              <td style="color:var(--text-dim);font-weight:700;">#${p.id}</td>
+              <td style="font-weight:500;color:var(--text-main);max-width:380px;">${p.text}</td>
+              <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.6rem;">
+                  <div style="width:70px;height:7px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;">
+                    <div style="width:${p.confidence}%;height:100%;background:${barColor};border-radius:4px;"></div>
+                  </div>
+                  <span style="font-size:0.85rem;font-weight:700;">${p.confidence}%</span>
+                </div>
+              </td>
+              <td style="color:var(--text-dim);font-size:0.85rem;">${p.timestamp || 'Just now'}</td>
+            </tr>
+          `;
+        }).join('');
+      })
+      .catch(err => {
+        console.error('Failed to load dashboard stats:', err);
+      });
+  }
+
+  // Quick Verification handler
+  document.getElementById('quick-verify-btn').addEventListener('click', () => {
+    const text = document.getElementById('quick-input').value.trim();
+    if (!text) {
+      alert('Please enter or paste a headline to verify.');
+      return;
+    }
+
+    const btn = document.getElementById('quick-verify-btn');
+    btn.disabled = true;
+    btn.innerHTML = 'Inferencing...';
+
+    fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        Verify Headline
+      `;
+
+      if (data.error) {
+        alert('Error: ' + data.error);
+        return;
+      }
+
+      const resultBox = document.getElementById('quick-result');
+      resultBox.style.display = 'block';
+
+      const isReal = data.prediction === 0;
+      const badge = document.getElementById('quick-badge');
+      const confVal = document.getElementById('quick-conf-val');
+      const confBar = document.getElementById('quick-conf-bar');
+
+      badge.className = `badge ${isReal ? 'badge-real' : 'badge-fake'}`;
+      badge.textContent = isReal ? '✓ REAL / AUTHENTIC' : '⚠ FAKE / DISINFORMATION';
+
+      const conf = Math.round(data.confidence > 1 ? data.confidence : data.confidence * 100);
+      confVal.textContent = `${conf}%`;
+      confBar.style.width = `${conf}%`;
+      confBar.style.background = isReal ? 'linear-gradient(90deg, #10b981, #34d399)' : 'linear-gradient(90deg, #f43f5e, #fb7185)';
+
+      document.getElementById('quick-prob-real').textContent = `Real probability: ${(data.real_probability * 100).toFixed(1)}%`;
+      document.getElementById('quick-prob-fake').textContent = `Fake probability: ${(data.fake_probability * 100).toFixed(1)}%`;
+
+      // Refresh table and stats
+      loadDashboardData();
+    })
+    .catch(err => {
+      btn.disabled = false;
+      btn.innerHTML = 'Verify Headline';
+      alert('Inference request failed: ' + err);
+    });
+  });
+
+  // Initial load
+  loadDashboardData();
+</script>
+{% endblock %}

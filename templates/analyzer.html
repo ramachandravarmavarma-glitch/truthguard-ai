@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block title %}News Analyzer – TruthGuard AI{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:2rem;">
+  <h1 style="font-size:2rem;margin-bottom:0.5rem;">News Credibility Analyzer</h1>
+  <p style="color:var(--text-muted);font-size:1rem;">
+    Inspect articles, statements, or social posts with TruthGuard's Multilayer Perceptron neural network.
+  </p>
+</div>
+
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:2rem;">
+  <!-- Left: Input Area -->
+  <div class="glass-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <label for="news-text" style="font-weight:700;font-size:1.05rem;">Enter Headline or Article Content</label>
+      <span style="font-size:0.8rem;color:var(--text-dim);" id="char-count">0 characters</span>
+    </div>
+
+    <div class="form-group">
+      <textarea id="news-text" class="form-control" rows="8" placeholder="Paste full article text, news report, or headline here..."></textarea>
+    </div>
+
+    <div style="display:flex;gap:1rem;align-items:center;margin-bottom:1.5rem;">
+      <button id="analyze-btn" class="btn btn-primary" style="padding:0.85rem 2rem;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        ANALYZE TEXT
+      </button>
+      <button id="clear-btn" class="btn btn-outline">Clear</button>
+    </div>
+
+    <!-- Quick test presets -->
+    <div>
+      <div style="font-size:0.85rem;color:var(--text-dim);margin-bottom:0.6rem;font-weight:600;">OR TRY ONE OF THESE PRESETS:</div>
+      <div style="display:flex;flex-direction:column;gap:0.5rem;">
+        <button class="preset-btn btn btn-outline" style="text-align:left;font-size:0.85rem;padding:0.6rem 0.85rem;justify-content:flex-start;" data-text="NASA's Perseverance rover collects new Martian rock cores containing organic molecules and mineral salts.">
+          🟢 <strong>Real:</strong> NASA rover collects rock cores with organic molecules
+        </button>
+        <button class="preset-btn btn btn-outline" style="text-align:left;font-size:0.85rem;padding:0.6rem 0.85rem;justify-content:flex-start;" data-text="UNBELIEVABLE: Miracle kitchen spice dissolves all arterial blockages and prevents heart disease in 48 hours!">
+          🔴 <strong>Fake:</strong> Miracle kitchen spice dissolves blockages in 48 hours
+        </button>
+        <button class="preset-btn btn btn-outline" style="text-align:left;font-size:0.85rem;padding:0.6rem 0.85rem;justify-content:flex-start;" data-text="World Bank releases annual economic development forecast projecting 3.1% global GDP expansion.">
+          🟢 <strong>Real:</strong> World Bank releases annual global GDP economic forecast
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Result Area -->
+  <div>
+    <!-- Initial Prompt Box -->
+    <div id="result-placeholder" class="glass-card" style="text-align:center;padding:3.5rem 1.5rem;color:var(--text-dim);">
+      <div style="font-size:3rem;margin-bottom:1rem;opacity:0.6;">🔍</div>
+      <h3 style="color:var(--text-muted);margin-bottom:0.5rem;">Awaiting Analysis</h3>
+      <p style="font-size:0.9rem;">Submit text on the left to view credibility predictions and neural confidence breakdown.</p>
+    </div>
+
+    <!-- Live Result Card -->
+    <div id="result-card" class="glass-card" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+        <span style="font-size:0.85rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.05em;">Neural Assessment</span>
+        <span id="result-badge" class="badge" style="font-size:0.85rem;padding:0.35rem 0.85rem;"></span>
+      </div>
+
+      <div style="text-align:center;margin-bottom:2rem;">
+        <div id="verdict-icon" style="font-size:3.5rem;margin-bottom:0.5rem;"></div>
+        <h2 id="verdict-title" style="font-size:1.75rem;margin-bottom:0.25rem;"></h2>
+        <p id="verdict-subtitle" style="color:var(--text-muted);font-size:0.9rem;"></p>
+      </div>
+
+      <!-- Confidence Gauge -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:1.25rem;margin-bottom:1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+          <span style="font-size:0.9rem;font-weight:600;color:var(--text-muted);">Model Confidence</span>
+          <strong id="result-confidence" style="font-size:1.2rem;">0%</strong>
+        </div>
+        <div style="width:100%;height:10px;background:rgba(255,255,255,0.08);border-radius:5px;overflow:hidden;">
+          <div id="confidence-bar" style="height:100%;width:0%;transition:width 0.6s ease;border-radius:5px;"></div>
+        </div>
+      </div>
+
+      <!-- Probabilities Breakdown -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
+        <div style="background:var(--success-bg);border:1px solid rgba(16,185,129,0.3);border-radius:var(--radius-sm);padding:1rem;text-align:center;">
+          <div style="font-size:0.75rem;color:#34d399;font-weight:700;text-transform:uppercase;">Real Probability</div>
+          <div id="prob-real" style="font-size:1.5rem;font-weight:800;color:#34d399;margin-top:0.25rem;">0%</div>
+        </div>
+
+        <div style="background:var(--danger-bg);border:1px solid rgba(244,63,94,0.3);border-radius:var(--radius-sm);padding:1rem;text-align:center;">
+          <div style="font-size:0.75rem;color:#fb7185;font-weight:700;text-transform:uppercase;">Fake Probability</div>
+          <div id="prob-fake" style="font-size:1.5rem;font-weight:800;color:#fb7185;margin-top:0.25rem;">0%</div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--border-subtle);padding-top:1rem;display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--text-dim);">
+        <span>Engine: <strong>MLP Neural Classifier v1.0</strong></span>
+        <a href="{{ url_for('history.history_page') }}" style="color:var(--accent);">View in History →</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const textArea = document.getElementById('news-text');
+  const charCount = document.getElementById('char-count');
+
+  textArea.addEventListener('input', () => {
+    charCount.textContent = `${textArea.value.length} characters`;
+  });
+
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    textArea.value = '';
+    charCount.textContent = '0 characters';
+    document.getElementById('result-card').style.display = 'none';
+    document.getElementById('result-placeholder').style.display = 'block';
+  });
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      textArea.value = btn.dataset.text;
+      charCount.textContent = `${textArea.value.length} characters`;
+      document.getElementById('analyze-btn').click();
+    });
+  });
+
+  document.getElementById('analyze-btn').addEventListener('click', () => {
+    const text = textArea.value.trim();
+    if (!text) {
+      alert('Please enter some text to analyze.');
+      return;
+    }
+
+    const btn = document.getElementById('analyze-btn');
+    btn.disabled = true;
+    btn.innerHTML = 'Analyzing...';
+
+    fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        ANALYZE TEXT
+      `;
+
+      if (data.error) {
+        alert('Analysis Error: ' + data.error);
+        return;
+      }
+
+      document.getElementById('result-placeholder').style.display = 'none';
+      const card = document.getElementById('result-card');
+      card.style.display = 'block';
+
+      const isReal = data.prediction === 0;
+      const conf = Math.round(data.confidence > 1 ? data.confidence : data.confidence * 100);
+
+      const badge = document.getElementById('result-badge');
+      badge.className = `badge ${isReal ? 'badge-real' : 'badge-fake'}`;
+      badge.textContent = isReal ? '✓ AUTHENTIC NEWS' : '⚠ DISINFORMATION / FAKE';
+
+      document.getElementById('verdict-icon').textContent = isReal ? '🛡️' : '⚠️';
+      document.getElementById('verdict-title').textContent = isReal ? 'Verified Authentic' : 'Flagged as Fake News';
+      document.getElementById('verdict-title').style.color = isReal ? '#34d399' : '#fb7185';
+      document.getElementById('verdict-subtitle').textContent = isReal 
+        ? 'Linguistic markers align with credible, journalistic reporting patterns.'
+        : 'Sensationalist phrasing and syntactic markers strongly indicate fabricated information.';
+
+      document.getElementById('result-confidence').textContent = `${conf}%`;
+      const bar = document.getElementById('confidence-bar');
+      bar.style.width = `${conf}%`;
+      bar.style.background = isReal ? 'linear-gradient(90deg, #10b981, #34d399)' : 'linear-gradient(90deg, #f43f5e, #fb7185)';
+
+      document.getElementById('prob-real').textContent = `${(data.real_probability * 100).toFixed(1)}%`;
+      document.getElementById('prob-fake').textContent = `${(data.fake_probability * 100).toFixed(1)}%`;
+    })
+    .catch(err => {
+      btn.disabled = false;
+      btn.innerHTML = 'ANALYZE TEXT';
+      alert('Analysis failed: ' + err);
+    });
+  });
+</script>
+{% endblock %}

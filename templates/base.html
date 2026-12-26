@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}TruthGuard AI – Neural Fake News Detector{% endblock %}</title>
+  
+  <!-- Modern Typography: Plus Jakarta Sans, Outfit, Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js for Beautiful Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Global Design System -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <!-- Neural Canvas Background & Ambient Glow -->
+  <canvas id="neural-canvas"></canvas>
+  <div class="ambient-glow-1"></div>
+  <div class="ambient-glow-2"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-area">
+        <div class="brand-icon">
+          <!-- Shield AI Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-text">TruthGuard <span style="color:var(--accent);">AI</span></div>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item {% if request.path == '/dashboard' or request.path == '/' %}active{% endif %}">
+          <a href="{{ url_for('dashboard.dashboard') }}" id="nav-dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <rect x="3" y="3" width="7" height="9" rx="1"/>
+              <rect x="14" y="3" width="7" height="5" rx="1"/>
+              <rect x="14" y="12" width="7" height="9" rx="1"/>
+              <rect x="3" y="16" width="7" height="5" rx="1"/>
+            </svg>
+            Dashboard
+          </a>
+        </li>
+
+        <li class="nav-item {% if request.path == '/analyzer' %}active{% endif %}">
+          <a href="{{ url_for('prediction.analyzer') }}" id="nav-analyzer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              <path d="M11 8v6M8 11h6"/>
+            </svg>
+            News Analyzer
+          </a>
+        </li>
+
+        <li class="nav-item {% if request.path == '/training' %}active{% endif %}">
+          <a href="{{ url_for('training.training_page') }}" id="nav-training">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            Model Training
+          </a>
+        </li>
+
+        <li class="nav-item {% if request.path == '/dataset' %}active{% endif %}">
+          <a href="{{ url_for('dataset.dataset_page') }}" id="nav-dataset">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            Dataset Studio
+          </a>
+        </li>
+
+        <li class="nav-item {% if request.path == '/history' %}active{% endif %}">
+          <a href="{{ url_for('history.history_page') }}" id="nav-history">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Audit History
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="model-status-card">
+          <span class="status-dot"></span>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.85rem;font-weight:700;color:var(--text-main);">MLP Neural Engine</div>
+            <div style="font-size:0.72rem;color:var(--accent);font-weight:600;">Active • 100 Neurons</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <span class="page-tag">Supervised Learning</span>
+          <span style="color:var(--text-muted);font-size:0.85rem;font-weight:500;">Multilayer Perceptron Neural Verification</span>
+        </div>
+
+        <div class="header-right">
+          <a href="{{ url_for('prediction.analyzer') }}" class="btn btn-primary" style="padding:0.5rem 1.1rem;font-size:0.85rem;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            Analyze News
+          </a>
+
+          {% if current_user.is_authenticated %}
+            <div style="display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.06);padding:0.4rem 0.85rem;border-radius:9999px;border:1px solid var(--border-subtle);">
+              <span style="font-size:0.85rem;color:var(--text-main);font-weight:600;">👤 {{ current_user.username }}</span>
+              <a href="{{ url_for('auth.logout') }}" style="font-size:0.75rem;color:var(--danger);margin-left:0.5rem;">Logout</a>
+            </div>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline" style="padding:0.45rem 0.95rem;font-size:0.85rem;">
+              Sign In
+            </a>
+          {% endif %}
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div style="margin-bottom:1.5rem;">
+              {% for category, message in messages %}
+                <div style="padding:0.85rem 1.25rem;border-radius:var(--radius-sm);margin-bottom:0.5rem;font-size:0.9rem;display:flex;align-items:center;justify-content:space-between;
+                  {% if category == 'success' %}background:var(--success-bg);color:#34d399;border:1px solid rgba(16,185,129,0.3);
+                  {% elif category == 'danger' or category == 'error' %}background:var(--danger-bg);color:#fb7185;border:1px solid rgba(244,63,94,0.3);
+                  {% else %}background:rgba(99,102,241,0.15);color:#a5b4fc;border:1px solid rgba(99,102,241,0.3);{% endif %}">
+                  <span>{{ message }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Neural Constellation Animation Script -->
+  <script>
+    (function() {
+      const canvas = document.getElementById('neural-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const nodes = [];
+      const nodeCount = Math.min(Math.floor(w / 35), 45);
+      for (let i = 0; i < nodeCount; i++) {
+        nodes.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          radius: Math.random() * 2 + 1
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx;
+          n.y += n.vy;
+
+          if (n.x < 0 || n.x > w) n.vx *= -1;
+          if (n.y < 0 || n.y > h) n.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(99, 102, 241, 0.5)';
+          ctx.fill();
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const n2 = nodes[j];
+            const dist = Math.hypot(n.x - n2.x, n.y - n2.y);
+            if (dist < 120) {
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(n2.x, n2.y);
+              ctx.strokeStyle = `rgba(99, 102, 241, ${0.15 * (1 - dist / 120)})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

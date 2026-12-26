@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block title %}Prediction History – TruthGuard AI{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:2rem;display:flex;justify-content:space-between;align-items:center;">
+  <div>
+    <h1 style="font-size:2rem;margin-bottom:0.5rem;">Audit & Verification History</h1>
+    <p style="color:var(--text-muted);font-size:1rem;">
+      Historical log of neural predictions, confidence metrics, and stylometric classifications.
+    </p>
+  </div>
+  <a href="{{ url_for('prediction.analyzer') }}" class="btn btn-primary">
+    + New Verification
+  </a>
+</div>
+
+<div class="glass-card">
+  <!-- Search and filter controls -->
+  <div style="display:flex;gap:1rem;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;">
+    <div style="flex:1;min-width:250px;">
+      <input type="text" id="search-input" class="form-control" placeholder="Search by keywords in headline or text...">
+    </div>
+    <div style="display:flex;gap:0.5rem;">
+      <button class="btn btn-outline filter-btn active" data-filter="">All</button>
+      <button class="btn btn-outline filter-btn" data-filter="real">Authentic</button>
+      <button class="btn btn-outline filter-btn" data-filter="fake">Fake</button>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table class="data-table" id="history-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Article / Headline Content</th>
+          <th>Classification</th>
+          <th>Confidence</th>
+          <th>Probabilities</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="history-body">
+        <tr>
+          <td colspan="6" style="text-align:center;padding:2.5rem;color:var(--text-dim);">
+            Loading records from database...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="pagination-footer" style="margin-top:1.5rem;display:flex;justify-content:space-between;align-items:center;color:var(--text-dim);font-size:0.85rem;">
+    <span id="record-count">Showing 0 records</span>
+    <div style="display:flex;gap:0.5rem;">
+      <button id="prev-page" class="btn btn-outline" style="padding:0.35rem 0.75rem;font-size:0.8rem;" disabled>Previous</button>
+      <button id="next-page" class="btn btn-outline" style="padding:0.35rem 0.75rem;font-size:0.8rem;" disabled>Next</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let currentPage = 1;
+  let activeFilter = '';
+  let searchQuery = '';
+
+  function fetchHistory() {
+    const url = `/api/history?page=${currentPage}&prediction=${activeFilter}&search=${encodeURIComponent(searchQuery)}`;
+    fetch(url)
+      .then(r => r.json())
+      .then(data => {
+        const tbody = document.getElementById('history-body');
+        const items = data.items || [];
+        const total = data.total || 0;
+
+        document.getElementById('record-count').textContent = `Total: ${total} records (Page ${data.page || 1})`;
+        document.getElementById('prev-page').disabled = currentPage <= 1;
+        document.getElementById('next-page').disabled = (currentPage * (data.per_page || 20)) >= total;
+
+        if (items.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" style="text-align:center;padding:3rem;color:var(--text-dim);">
+                No prediction logs found matching current criteria.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = items.map(p => {
+          const isReal = p.prediction === 'real';
+          const badgeClass = isReal ? 'badge-real' : 'badge-fake';
+          const label = isReal ? '✓ AUTHENTIC' : '⚠ FAKE NEWS';
+          const barColor = isReal ? '#10b981' : '#f43f5e';
+          const conf = Math.round(p.confidence > 1 ? p.confidence : p.confidence * 100);
+
+          return `
+            <tr>
+              <td style="color:var(--text-dim);font-weight:600;">#${p.id}</td>
+              <td style="max-width:380px;font-weight:500;color:var(--text-main);">${p.text}</td>
+              <td><span class="badge ${badgeClass}">${label}</span></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                  <div style="width:60px;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden;">
+                    <div style="width:${conf}%;height:100%;background:${barColor};"></div>
+                  </div>
+                  <span style="font-weight:700;font-size:0.85rem;">${conf}%</span>
+                </div>
+              </td>
+              <td style="font-size:0.78rem;color:var(--text-dim);">
+                R: ${(p.real_probability * 100).toFixed(0)}% | F: ${(p.fake_probability * 100).toFixed(0)}%
+              </td>
+              <td style="font-size:0.85rem;color:var(--text-dim);">${p.timestamp ? p.timestamp.replace('T', ' ').substring(0, 16) : ''}</td>
+            </tr>
+          `;
+        }).join('');
+      })
+      .catch(err => {
+        document.getElementById('history-body').innerHTML = `
+          <tr><td colspan="6" style="text-align:center;color:var(--danger);padding:2rem;">Error loading history: ${err}</td></tr>
+        `;
+      });
+  }
+
+  // Filter Buttons
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      currentPage = 1;
+      fetchHistory();
+    });
+  });
+
+  // Search input with debounce
+  let debounceTimeout;
+  document.getElementById('search-input').addEventListener('input', e => {
+    clearTimeout(debounceTimeout);
+    debounceTimeout = setTimeout(() => {
+      searchQuery = e.target.value.trim();
+      currentPage = 1;
+      fetchHistory();
+    }, 300);
+  });
+
+  document.getElementById('prev-page').addEventListener('click', () => {
+    if (currentPage > 1) {
+      currentPage--;
+      fetchHistory();
+    }
+  });
+
+  document.getElementById('next-page').addEventListener('click', () => {
+    currentPage++;
+    fetchHistory();
+  });
+
+  fetchHistory();
+</script>
+{% endblock %}

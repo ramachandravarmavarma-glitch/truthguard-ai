@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Register – TruthGuard AI{% endblock %}
+{% block content %}
+<h1 style="font-size:2rem;font-weight:600;margin-bottom:1rem;">Register</h1>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+    <p style="padding:0.5rem 1rem;border-radius:6px;background:{% if cat=='warning' %}rgba(237,192,59,0.2){% elif cat=='success' %}rgba(72,187,120,0.2){% else %}rgba(144,205,244,0.2){% endif %};">{{ msg }}</p>
+  {% endfor %}
+{% endwith %}
+<div class="card" style="max-width:400px;">
+  <form method="POST" style="display:grid;gap:0.75rem;">
+    <label>Username <input type="text" name="username" required style="width:100%;padding:0.5rem;border:1px solid rgba(255,255,255,0.2);border-radius:6px;background:rgba(255,255,255,0.05);color:#e0e0e0;"></label>
+    <label>Password <input type="password" name="password" required style="width:100%;padding:0.5rem;border:1px solid rgba(255,255,255,0.2);border-radius:6px;background:rgba(255,255,255,0.05);color:#e0e0e0;"></label>
+    <button type="submit" style="padding:0.75rem;border:none;border-radius:8px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-weight:600;cursor:pointer;">REGISTER</button>
+  </form>
+  <p style="margin-top:1rem;">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</div>
+{% endblock %}
